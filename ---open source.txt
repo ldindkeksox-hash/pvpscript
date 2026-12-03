@@ -115,7 +115,7 @@ local Defaults = {
     HopMaxPlayers           = 12,
     HopMinBounty            = 3000001,
     HopMaxBounty            = 999999999,
-    Theme                   = "Cyber",
+    Theme                   = "Obsidian",
 }
 
 for key, defaultValue in pairs(Defaults) do
@@ -629,31 +629,50 @@ end
 
 _G.FOVMode = _G.SilentAimFOVMode or "跟随鼠标"
 local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/realkismile/RJRHub/refs/heads/main/UI"))()
+
+-- OBSIDIAN theme: a new graphite / violet / rose palette.
+-- The WindUI library already animates window entry, tab changes, toggles,
+-- hover states, collapsible sidebar groups and theme transitions with springs.
+WindUI:AddTheme({
+    Name = "Obsidian",
+    Dark = true,
+    Glass = Color3.fromRGB(10, 11, 18),
+    Accent = Color3.fromRGB(167, 139, 250),
+    Accent2 = Color3.fromRGB(251, 113, 133),
+    Text = Color3.fromRGB(245, 245, 250),
+    Placeholder = Color3.fromRGB(145, 148, 166),
+    Outline = Color3.fromRGB(167, 139, 250),
+})
+
 local availableThemesCheck = WindUI:GetThemes()
--- Move legacy Dark installs to the new Cyber glass theme once; keep any other user-selected theme.
-if _G.Theme == "Dark" or not availableThemesCheck[_G.Theme] then
-    _G.Theme = "Cyber"
+-- Move the previous Cyber UI to the new design once, while preserving any
+-- other theme the user has explicitly selected.
+if _G.Theme == "Dark" or _G.Theme == "Cyber" or not availableThemesCheck[_G.Theme] then
+    _G.Theme = "Obsidian"
 end
 WindUI:SetTheme(_G.Theme)
+WindUI:SetFont("Gotham")
 
--- PvPScript visual refresh: glass surface, wider layout, modern font and animated accent.
+-- New layout: larger floating glass window, Mac-style topbar and grouped
+-- navigation. Existing page names, order, options and callbacks stay intact.
 local Window = WindUI:CreateWindow({
-    Title = "PvPScript",
-    Author = "PvPScript",
+    Title = "RJR // CONTROL CENTER",
+    Author = "OBSIDIAN EDITION",
+    Icon = "house",
     Folder = "PvPScript",
-    Size = UDim2.fromOffset(740, 570),
-    MinSize = Vector2.new(560, 430),
-    MaxSize = Vector2.new(1100, 800),
-    SideBarWidth = 188,
-    Radius = 20,
+    Size = UDim2.fromOffset(820, 620),
+    MinSize = Vector2.new(640, 480),
+    MaxSize = Vector2.new(1180, 880),
+    SideBarWidth = 210,
+    Radius = 24,
     Resizable = true,
     Transparent = true,
     Acrylic = true,
     Theme = _G.Theme,
-    Font = "BuilderSans",
+    Topbar = { ButtonsType = "Mac" },
     HideSearchBar = true,
     OpenButton = {
-        Title = "PvPScript",
+        Title = "RJR // OPEN",
         CornerRadius = UDim.new(1, 0),
         StrokeThickness = 2,
         Enabled = true,
@@ -661,26 +680,49 @@ local Window = WindUI:CreateWindow({
         Draggable = true,
         OnlyIcon = false,
         Color = ColorSequence.new(
-            Color3.fromHex("#22D3EE"),
-            Color3.fromHex("#8B5CF6")
+            Color3.fromHex("#A78BFA"),
+            Color3.fromHex("#FB7185")
         ),
     },
     ToggleKey = Enum.KeyCode.G,
 })
--- Balance the glass effect so text and controls stay readable.
-WindUI:SetTransparency(0.56)
+
+-- Stronger frosted-glass depth while keeping text readable.
+WindUI:SetTransparency(0.62)
+Window:Tag({ Title = "OBSIDIAN", Icon = "zap", Color = Color3.fromRGB(167, 139, 250) })
+
+-- Sidebar groups keep the same nine pages in the same order, but make
+-- navigation easier to scan and give each category an animated foldout.
+local Nav = {}
+Nav.Overview = Window:Section({ Title = "OVERVIEW", Icon = "house", Opened = true })
+Nav.Combat   = Window:Section({ Title = "COMBAT", Icon = "zap", Opened = true })
+Nav.Visuals  = Window:Section({ Title = "VISUALS", Icon = "eye", Opened = true })
+Nav.Movement = Window:Section({ Title = "MOVEMENT", Icon = "map-pin", Opened = true })
+Nav.World    = Window:Section({ Title = "WORLD", Icon = "server", Opened = true })
+Nav.System   = Window:Section({ Title = "SYSTEM", Icon = "settings", Opened = true })
 
 local RJR = {
-    [L("主要功能")] = Window:Tab({ Title = L("主要功能"), Icon = "house" }),
-    [L("杀戮光环")] = Window:Tab({ Title = L("杀戮光环"), Icon = "zap" }),
-    ["ESP"]     = Window:Tab({ Title = "ESP", Icon = "eye" }),
-    [L("绘制")]     = Window:Tab({ Title = L("FOV"), Icon = "crosshair" }),
-    [L("传送")]     = Window:Tab({ Title = L("传送"), Icon = "map-pin" }),
-    [L("杂项")]     = Window:Tab({ Title = L("杂项"), Icon = "sliders-horizontal" }),
-    [L("商店")]     = Window:Tab({ Title = L("商店"), Icon = "shopping-bag" }),
-    [L("服务器")]   = Window:Tab({ Title = L("服务器"), Icon = "server" }),
-    [L("设置")]     = Window:Tab({ Title = L("设置"), Icon = "settings" }),
+    [L("主要功能")] = Nav.Overview:Tab({ Title = L("主要功能"), Icon = "house" }),
+    [L("杀戮光环")] = Nav.Combat:Tab({ Title = L("杀戮光环"), Icon = "zap" }),
+    ["ESP"]         = Nav.Visuals:Tab({ Title = "ESP", Icon = "eye" }),
+    [L("绘制")]     = Nav.Visuals:Tab({ Title = L("FOV"), Icon = "crosshair" }),
+    [L("传送")]     = Nav.Movement:Tab({ Title = L("传送"), Icon = "map-pin" }),
+    [L("杂项")]     = Nav.Movement:Tab({ Title = L("杂项"), Icon = "sliders-horizontal" }),
+    [L("商店")]     = Nav.World:Tab({ Title = L("商店"), Icon = "shopping-bag" }),
+    [L("服务器")]   = Nav.World:Tab({ Title = L("服务器"), Icon = "server" }),
+    [L("设置")]     = Nav.System:Tab({ Title = L("设置"), Icon = "settings" }),
 }
+
+-- Small topbar tag tracks the currently selected page; page switching itself
+-- uses the library's built-in spring-slide transition.
+local activePageTag = Window:Tag({ Title = "OVERVIEW", Icon = "settings", Color = Color3.fromRGB(251, 113, 133) })
+Window:OnTabChange(function(index)
+    local selected = Window.Tabs[index]
+    if selected then
+        activePageTag:SetTitle(string.upper(tostring(selected.Title)))
+    end
+end)
+
 local function ConfigGet(key)
     return _G[key]
 end
