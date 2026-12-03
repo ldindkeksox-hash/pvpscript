@@ -1,4 +1,4 @@
----open source
+-- PvPScript - cleaned copy
 RunService = game:GetService("RunService")
 HttpService = game:GetService("HttpService")
 Players = game:GetService("Players")
@@ -115,7 +115,7 @@ local Defaults = {
     HopMaxPlayers           = 12,
     HopMinBounty            = 3000001,
     HopMaxBounty            = 999999999,
-    Theme                   = "Dark",
+    Theme                   = "Cyber",
 }
 
 for key, defaultValue in pairs(Defaults) do
@@ -329,7 +329,6 @@ local Translations = {
     ["服务器"] = "Server",
     ["设置"] = "Settings",
     ["商店"] = "Shop",
-    ["公告"] = "Announcement",
 
     ["快速攻击模式"] = "Fast Attack Mode",
     ["快速攻击攻击怪物"] = "Fast Attack Mobs",
@@ -510,9 +509,6 @@ local Translations = {
     ["加载完成"] = "Loaded",
     ["自动保存已开启"] = "Auto Save On",
 
-    ["请加入我们的服务器"] = "Join our server",
-    ["复制 Discord 邀请链接"] = "Copy Discord invite link",
-    ["已复制 Discord 链接"] = "Discord link copied",
     ["宣传图"] = "Banner",
     ["声明"] = "Disclaimer",
     ["此脚本完全免费开源 禁止拿去圈钱"] = "This script is free and open source. Do not sell it.",
@@ -634,44 +630,56 @@ end
 _G.FOVMode = _G.SilentAimFOVMode or "跟随鼠标"
 local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/realkismile/RJRHub/refs/heads/main/UI"))()
 local availableThemesCheck = WindUI:GetThemes()
-if not availableThemesCheck[_G.Theme] then
-    _G.Theme = "Dark"
+-- Move legacy Dark installs to the new Cyber glass theme once; keep any other user-selected theme.
+if _G.Theme == "Dark" or not availableThemesCheck[_G.Theme] then
+    _G.Theme = "Cyber"
 end
 WindUI:SetTheme(_G.Theme)
+
+-- PvPScript visual refresh: glass surface, wider layout, modern font and animated accent.
 local Window = WindUI:CreateWindow({
-    Title = L("人挤人中心"),
-    Author = ".gg/rjrhub",
-    Folder = "WindUI",
-    Size = UDim2.fromOffset(640, 520),
+    Title = "PvPScript",
+    Author = "PvPScript",
+    Folder = "PvPScript",
+    Size = UDim2.fromOffset(740, 570),
+    MinSize = Vector2.new(560, 430),
+    MaxSize = Vector2.new(1100, 800),
+    SideBarWidth = 188,
+    Radius = 20,
+    Resizable = true,
+    Transparent = true,
+    Acrylic = true,
     Theme = _G.Theme,
-    Font = "ComicNeueAngular",
+    Font = "BuilderSans",
     HideSearchBar = true,
     OpenButton = {
-        Title = "RJR Hub",
+        Title = "PvPScript",
         CornerRadius = UDim.new(1, 0),
-        StrokeThickness = 3,
+        StrokeThickness = 2,
         Enabled = true,
         OnlyMobile = false,
         Draggable = true,
         OnlyIcon = false,
         Color = ColorSequence.new(
-            Color3.fromHex("#FF4444"),
-            Color3.fromHex("#FF8800")
+            Color3.fromHex("#22D3EE"),
+            Color3.fromHex("#8B5CF6")
         ),
     },
     ToggleKey = Enum.KeyCode.G,
 })
+-- Balance the glass effect so text and controls stay readable.
+WindUI:SetTransparency(0.56)
+
 local RJR = {
-    [L("公告")]     = Window:Tab({ Title = "Discord" }),
-    [L("主要功能")] = Window:Tab({ Title = L("主要功能") }),
-    [L("杀戮光环")] = Window:Tab({ Title = L("杀戮光环") }),
-    ["ESP"]     = Window:Tab({ Title = "ESP" }),
-    [L("绘制")]     = Window:Tab({ Title = L("FOV") }),
-    [L("传送")]     = Window:Tab({ Title = L("传送") }),
-    [L("杂项")]     = Window:Tab({ Title = L("杂项") }),
-    [L("商店")]     = Window:Tab({ Title = L("商店") }),
-    [L("服务器")]   = Window:Tab({ Title = L("服务器") }),
-    [L("设置")]     = Window:Tab({ Title = L("设置") }),
+    [L("主要功能")] = Window:Tab({ Title = L("主要功能"), Icon = "house" }),
+    [L("杀戮光环")] = Window:Tab({ Title = L("杀戮光环"), Icon = "zap" }),
+    ["ESP"]     = Window:Tab({ Title = "ESP", Icon = "eye" }),
+    [L("绘制")]     = Window:Tab({ Title = L("FOV"), Icon = "crosshair" }),
+    [L("传送")]     = Window:Tab({ Title = L("传送"), Icon = "map-pin" }),
+    [L("杂项")]     = Window:Tab({ Title = L("杂项"), Icon = "sliders-horizontal" }),
+    [L("商店")]     = Window:Tab({ Title = L("商店"), Icon = "shopping-bag" }),
+    [L("服务器")]   = Window:Tab({ Title = L("服务器"), Icon = "server" }),
+    [L("设置")]     = Window:Tab({ Title = L("设置"), Icon = "settings" }),
 }
 local function ConfigGet(key)
     return _G[key]
@@ -3575,46 +3583,6 @@ RJR[L("商店")]:Button({
     end
 })
 
-local DISCORD_INVITE_URL = "https://discord.gg/rjrhub"
-local DiscordCard = RJR[L("公告")]:Paragraph({
-    Title = "RJR Hub",
-    Desc = L("请加入我们的服务器") .. "\n" .. DISCORD_INVITE_URL,
-    Thumbnail = "",
-    ThumbnailSize = 120,
-    Buttons = {{
-        Title = L("复制 Discord 邀请链接"),
-        Callback = function()
-            local writers = {
-                setclipboard,
-                toclipboard,
-                writeclipboard,
-                type(syn) == "table" and syn.write_clipboard or nil
-            }
-            for _, writer in ipairs(writers) do
-                if type(writer) == "function" then
-                    if select(1, pcall(writer, DISCORD_INVITE_URL)) then break end
-                end
-            end
-            WindUI:Notify({ Type = "Success", Title = "RJR Hub", Content = L("已复制 Discord 链接"), Duration = 3 })
-        end
-    }}
-})
-do
-    local thumb = DiscordCard and DiscordCard.UIElements.Thumbnail
-    if thumb then
-        thumb.BackgroundColor3 = Color3.fromRGB(8, 9, 12)
-        thumb.BackgroundTransparency = 0
-    end
-    task.spawn(function()
-        local ok, mod = pcall(function()
-            return loadstring(game:HttpGet("https://raw.githubusercontent.com/realkismile/RJRHub/refs/heads/main/icon"))()
-        end)
-        if ok and type(mod) == "table" and type(mod.Mount) == "function"
-            and thumb and thumb.Parent then
-            pcall(mod.Mount, thumb)
-        end
-    end)
-end
 pcall(function() Window:SelectTab(RJR[L("主要功能")].Index) end)
 
 
@@ -4179,9 +4147,6 @@ RJR[L("传送")]:Button({
     end
 })
 
-getgenv().Key = "1"
-getgenv().Key2 = "test"
-getgenv().test = "hello"
 RJR[L("传送")]:Toggle({
     Title = L("观战玩家"),
     Value = _G.SpectatePlys,
@@ -5147,7 +5112,10 @@ end
 
 RJR[L("绘制")]:Divider()
 do
-local FOVSection = RJR[L("绘制")]:Section({ Title = L("自瞄范围设置") })
+local FOVSection = RJR[L("绘制")]:Section({
+    Title = L("自瞄范围设置"),
+    Icon = "scan",
+})
 
 FOVSection:Toggle({
     Title = L("显示 FOV 范围"),
@@ -5194,7 +5162,10 @@ FOVSection:Colorpicker({
 
 RJR[L("绘制")]:Divider()
 
-local AimSection = RJR[L("绘制")]:Section({ Title = L("自瞄设置") })
+local AimSection = RJR[L("绘制")]:Section({
+    Title = L("自瞄设置"),
+    Icon = "target",
+})
 
 AimSection:Toggle({
     Title = L("M1 R 自瞄"),
