@@ -1,4 +1,5 @@
--- PvPScript - cleaned copy
+---open source
+
 RunService = game:GetService("RunService")
 HttpService = game:GetService("HttpService")
 Players = game:GetService("Players")
@@ -107,6 +108,7 @@ local Defaults = {
     SilentAimExcludeSafeZone = false,
     SilentAimMethod         = "鼠标最近的玩家",
     SilentAim360            = false,
+    SilentAimPredict        = false,
 
     ServerRegion            = "Singapore",
     HopPlayerRange          = "1-12",
@@ -115,7 +117,8 @@ local Defaults = {
     HopMaxPlayers           = 12,
     HopMinBounty            = 3000001,
     HopMaxBounty            = 999999999,
-    Theme                   = "Obsidian",
+    Theme                   = "Dark",
+    ToggleHotkeys           = {},
 }
 
 for key, defaultValue in pairs(Defaults) do
@@ -295,6 +298,9 @@ end
 
 LoadConfig()
 ConfigReady = true
+if type(_G.ToggleHotkeys) ~= "table" then
+    _G.ToggleHotkeys = {}
+end
 
 task.spawn(function()
     local lastRaw = nil
@@ -436,6 +442,8 @@ local Translations = {
     ["排除安全区"] = "Exclude Safe Zone",
     ["显示锁定红线"] = "Show Lock Line",
     ["360°瞄准"] = "360° Aim",
+    ["自瞄预判"] = "Aim Prediction",
+    ["根据目标移动速度、距离和延迟, 自动瞄准目标前方 (只对技能生效)"] = "Leads moving targets automatically based on speed, distance and ping (skills only)",
     ["开启后「最近的玩家/选择玩家」可锁屏幕外目标, 关闭只锁视野内"] = "On: Nearest/Selected mode can lock off-screen targets. Off: on-screen only",
     ["瞄准部位"] = "Target Part",
     ["静默瞄准方法"] = "Silent Aim Method",
@@ -509,11 +517,6 @@ local Translations = {
     ["加载完成"] = "Loaded",
     ["自动保存已开启"] = "Auto Save On",
 
-    ["宣传图"] = "Banner",
-    ["声明"] = "Disclaimer",
-    ["此脚本完全免费开源 禁止拿去圈钱"] = "This script is free and open source. Do not sell it.",
-    ["点击复制"] = "Click to copy",
-    ["已复制链接"] = "Link copied",
 
     ["自动逃跑/袭击"] = "Auto Flee / Raid",
     ["取出果实: 已取出 "] = "Unstore fruit: took out ",
@@ -629,100 +632,45 @@ end
 
 _G.FOVMode = _G.SilentAimFOVMode or "跟随鼠标"
 local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/realkismile/RJRHub/refs/heads/main/UI"))()
-
--- OBSIDIAN theme: a new graphite / violet / rose palette.
--- The WindUI library already animates window entry, tab changes, toggles,
--- hover states, collapsible sidebar groups and theme transitions with springs.
-WindUI:AddTheme({
-    Name = "Obsidian",
-    Dark = true,
-    Glass = Color3.fromRGB(10, 11, 18),
-    Accent = Color3.fromRGB(167, 139, 250),
-    Accent2 = Color3.fromRGB(251, 113, 133),
-    Text = Color3.fromRGB(245, 245, 250),
-    Placeholder = Color3.fromRGB(145, 148, 166),
-    Outline = Color3.fromRGB(167, 139, 250),
-})
-
 local availableThemesCheck = WindUI:GetThemes()
--- Move the previous Cyber UI to the new design once, while preserving any
--- other theme the user has explicitly selected.
-if _G.Theme == "Dark" or _G.Theme == "Cyber" or not availableThemesCheck[_G.Theme] then
-    _G.Theme = "Obsidian"
+if not availableThemesCheck[_G.Theme] then
+    _G.Theme = "Dark"
 end
 WindUI:SetTheme(_G.Theme)
-WindUI:SetFont("Gotham")
-
--- New layout: larger floating glass window, Mac-style topbar and grouped
--- navigation. Existing page names, order, options and callbacks stay intact.
 local Window = WindUI:CreateWindow({
-    Title = "RJR // CONTROL CENTER",
-    Author = "OBSIDIAN EDITION",
-    Icon = "house",
-    Folder = "PvPScript",
-    Size = UDim2.fromOffset(820, 620),
-    MinSize = Vector2.new(640, 480),
-    MaxSize = Vector2.new(1180, 880),
-    SideBarWidth = 210,
-    Radius = 24,
-    Resizable = true,
-    Transparent = true,
-    Acrylic = true,
+    Title = L("人挤人中心"),
+    Author = ".gg/rjrhub",
+    Folder = "WindUI",
+    Size = UDim2.fromOffset(640, 520),
     Theme = _G.Theme,
-    Topbar = { ButtonsType = "Mac" },
+    Font = "ComicNeueAngular",
     HideSearchBar = true,
     OpenButton = {
-        Title = "RJR // OPEN",
+        Title = "RJR Hub",
         CornerRadius = UDim.new(1, 0),
-        StrokeThickness = 2,
+        StrokeThickness = 3,
         Enabled = true,
         OnlyMobile = false,
         Draggable = true,
         OnlyIcon = false,
         Color = ColorSequence.new(
-            Color3.fromHex("#A78BFA"),
-            Color3.fromHex("#FB7185")
+            Color3.fromHex("#FF4444"),
+            Color3.fromHex("#FF8800")
         ),
     },
     ToggleKey = Enum.KeyCode.G,
 })
-
--- Stronger frosted-glass depth while keeping text readable.
-WindUI:SetTransparency(0.62)
-Window:Tag({ Title = "OBSIDIAN", Icon = "zap", Color = Color3.fromRGB(167, 139, 250) })
-
--- Sidebar groups keep the same nine pages in the same order, but make
--- navigation easier to scan and give each category an animated foldout.
-local Nav = {}
-Nav.Overview = Window:Section({ Title = "OVERVIEW", Icon = "house", Opened = true })
-Nav.Combat   = Window:Section({ Title = "COMBAT", Icon = "zap", Opened = true })
-Nav.Visuals  = Window:Section({ Title = "VISUALS", Icon = "eye", Opened = true })
-Nav.Movement = Window:Section({ Title = "MOVEMENT", Icon = "map-pin", Opened = true })
-Nav.World    = Window:Section({ Title = "WORLD", Icon = "server", Opened = true })
-Nav.System   = Window:Section({ Title = "SYSTEM", Icon = "settings", Opened = true })
-
 local RJR = {
-    [L("主要功能")] = Nav.Overview:Tab({ Title = L("主要功能"), Icon = "house" }),
-    [L("杀戮光环")] = Nav.Combat:Tab({ Title = L("杀戮光环"), Icon = "zap" }),
-    ["ESP"]         = Nav.Visuals:Tab({ Title = "ESP", Icon = "eye" }),
-    [L("绘制")]     = Nav.Visuals:Tab({ Title = L("FOV"), Icon = "crosshair" }),
-    [L("传送")]     = Nav.Movement:Tab({ Title = L("传送"), Icon = "map-pin" }),
-    [L("杂项")]     = Nav.Movement:Tab({ Title = L("杂项"), Icon = "sliders-horizontal" }),
-    [L("商店")]     = Nav.World:Tab({ Title = L("商店"), Icon = "shopping-bag" }),
-    [L("服务器")]   = Nav.World:Tab({ Title = L("服务器"), Icon = "server" }),
-    [L("设置")]     = Nav.System:Tab({ Title = L("设置"), Icon = "settings" }),
+    [L("主要功能")] = Window:Tab({ Title = L("主要功能") }),
+    [L("杀戮光环")] = Window:Tab({ Title = L("杀戮光环") }),
+    ["ESP"]     = Window:Tab({ Title = "ESP" }),
+    [L("绘制")]     = Window:Tab({ Title = L("FOV") }),
+    [L("传送")]     = Window:Tab({ Title = L("传送") }),
+    [L("杂项")]     = Window:Tab({ Title = L("杂项") }),
+    [L("商店")]     = Window:Tab({ Title = L("商店") }),
+    [L("服务器")]   = Window:Tab({ Title = L("服务器") }),
+    [L("设置")]     = Window:Tab({ Title = L("设置") }),
 }
-
--- Small topbar tag tracks the currently selected page; page switching itself
--- uses the library's built-in spring-slide transition.
-local activePageTag = Window:Tag({ Title = "OVERVIEW", Icon = "settings", Color = Color3.fromRGB(251, 113, 133) })
-Window:OnTabChange(function(index)
-    local selected = Window.Tabs[index]
-    if selected then
-        activePageTag:SetTitle(string.upper(tostring(selected.Title)))
-    end
-end)
-
 local function ConfigGet(key)
     return _G[key]
 end
@@ -742,6 +690,142 @@ local function Bind(key, hook)
         SaveConfiguration()
     end
 end
+
+local ToggleHotkeyBindings = {}
+local ActiveToggleHotkeyCapture = nil
+
+local function ToggleHotkeyLabel(keyName)
+    if type(keyName) ~= "string" or keyName == "" then
+        return "—"
+    end
+    return keyName
+end
+
+local function CreateToggleWithHotkey(host, options, hotkeyId)
+    local toggle = host:Toggle(options)
+    if not toggle or not toggle.ElementFrame then
+        return toggle
+    end
+
+    hotkeyId = tostring(hotkeyId or options.HotkeyId or options.Title or "Toggle")
+    local savedKey = _G.ToggleHotkeys[hotkeyId]
+    if type(savedKey) ~= "string" then
+        savedKey = ""
+    end
+
+    local header = toggle.ElementFrame:FindFirstChild("Header")
+    local inner = header and header:FindFirstChild("Inner")
+    local labels = inner and inner:FindFirstChild("Labels")
+    local control = header and header:FindFirstChild("Control")
+    if not control then
+        return toggle
+    end
+
+    -- Make room for a compact key square immediately before the existing toggle switch.
+    control.Size = UDim2.new(0, 100, 0, 28)
+    if labels then
+        labels.Size = UDim2.new(
+            labels.Size.X.Scale,
+            labels.Size.X.Offset - 52,
+            labels.Size.Y.Scale,
+            labels.Size.Y.Offset
+        )
+    end
+
+    local keyButton = Instance.new("TextButton")
+    keyButton.Name = "ToggleHotkeyButton"
+    keyButton.AnchorPoint = Vector2.new(1, 0.5)
+    keyButton.Position = UDim2.new(1, -52, 0.5, 0)
+    keyButton.Size = UDim2.fromOffset(38, 26)
+    keyButton.BackgroundColor3 = Color3.fromRGB(34, 38, 49)
+    keyButton.BorderSizePixel = 0
+    keyButton.AutoButtonColor = false
+    keyButton.Text = ToggleHotkeyLabel(savedKey)
+    keyButton.TextColor3 = Color3.fromRGB(235, 239, 248)
+    keyButton.Font = Enum.Font.GothamSemibold
+    keyButton.TextSize = 12
+    keyButton.TextTruncate = Enum.TextTruncate.AtEnd
+    keyButton.ZIndex = 10
+    keyButton.Parent = control
+
+    local keyCorner = Instance.new("UICorner")
+    keyCorner.CornerRadius = UDim.new(0, 7)
+    keyCorner.Parent = keyButton
+
+    local keyStroke = Instance.new("UIStroke")
+    keyStroke.Color = Color3.fromRGB(105, 113, 137)
+    keyStroke.Thickness = 1
+    keyStroke.Transparency = 0.2
+    keyStroke.Parent = keyButton
+
+    local binding = {
+        Id = hotkeyId,
+        Key = savedKey,
+        Toggle = toggle,
+        Button = keyButton,
+    }
+    table.insert(ToggleHotkeyBindings, binding)
+
+    keyButton.MouseButton1Click:Connect(function()
+        if ActiveToggleHotkeyCapture then
+            ActiveToggleHotkeyCapture.Button.Text = ToggleHotkeyLabel(ActiveToggleHotkeyCapture.Key)
+            ActiveToggleHotkeyCapture.Button.BackgroundColor3 = Color3.fromRGB(34, 38, 49)
+        end
+        ActiveToggleHotkeyCapture = binding
+        keyButton.Text = "..."
+        keyButton.BackgroundColor3 = Color3.fromRGB(65, 78, 112)
+    end)
+
+    return toggle
+end
+
+UIS.InputBegan:Connect(function(input)
+    if ActiveToggleHotkeyCapture then
+        if input.UserInputType ~= Enum.UserInputType.Keyboard then
+            return
+        end
+
+        local selectedKey = input.KeyCode.Name
+        local binding = ActiveToggleHotkeyCapture
+        ActiveToggleHotkeyCapture = nil
+
+        if selectedKey == "Escape" then
+            binding.Button.Text = ToggleHotkeyLabel(binding.Key)
+            binding.Button.BackgroundColor3 = Color3.fromRGB(34, 38, 49)
+            return
+        end
+
+        if selectedKey == "Backspace" or selectedKey == "Delete" then
+            selectedKey = ""
+        end
+
+        binding.Key = selectedKey
+        _G.ToggleHotkeys[binding.Id] = selectedKey
+        binding.Button.Text = ToggleHotkeyLabel(selectedKey)
+        binding.Button.BackgroundColor3 = Color3.fromRGB(34, 38, 49)
+        SaveConfiguration()
+        return
+    end
+
+    if UIS:GetFocusedTextBox() then
+        return
+    end
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then
+        return
+    end
+
+    local pressedKey = input.KeyCode.Name
+    if pressedKey == "Unknown" then
+        return
+    end
+
+    for _, binding in ipairs(ToggleHotkeyBindings) do
+        if binding.Key == pressedKey and binding.Toggle and binding.Toggle.ElementFrame
+            and binding.Toggle.ElementFrame.Parent then
+            binding.Toggle:Set(not binding.Toggle.Value)
+        end
+    end
+end)
 
 local M1_RANGE = 500
 local Net = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net")
@@ -831,16 +915,16 @@ RJR[L("杀戮光环")]:Dropdown(LDropdown({
     Value = ConfigGet("FastAttackMode"),
     Callback = Bind("FastAttackMode")
 }))
-RJR[L("杀戮光环")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杀戮光环")], {
     Title = L("快速攻击攻击怪物"),
     Value = ConfigGet("FastAttackMobs"),
     Callback = Bind("FastAttackMobs")
-})
-RJR[L("杀戮光环")]:Toggle({
+}, "FastAttackMobs")
+CreateToggleWithHotkey(RJR[L("杀戮光环")], {
     Title = L("快速攻击攻击玩家"),
     Value = ConfigGet("FastAttackPlayers"),
     Callback = Bind("FastAttackPlayers")
-})
+}, "FastAttackPlayers")
 task.spawn(function()
     local Players = game:GetService("Players")
     local RepStorage = game:GetService("ReplicatedStorage")
@@ -1085,16 +1169,16 @@ task.spawn(function()
         end
     end)
 end)
-RJR[L("杀戮光环")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杀戮光环")], {
     Title = L("枪械m1攻击怪物"),
     Value = ConfigGet("GunM1Mobs"),
     Callback = Bind("GunM1Mobs")
-})
-RJR[L("杀戮光环")]:Toggle({
+}, "GunM1Mobs")
+CreateToggleWithHotkey(RJR[L("杀戮光环")], {
     Title = L("枪械m1攻击玩家"),
     Value = ConfigGet("GunM1Players"),
     Callback = Bind("GunM1Players")
-})
+}, "GunM1Players")
 do
     local FruitAttackConnection = nil
     local FruitAttack = false
@@ -1185,7 +1269,7 @@ do
     if _G.FruitM1 then
         SetFruitM1Enabled(true)
     end
-    RJR[L("杀戮光环")]:Toggle({
+    CreateToggleWithHotkey(RJR[L("杀戮光环")], {
         Title = L("果实m1"),
         Value = _G.FruitM1,
         Callback = function(vatt)
@@ -1193,7 +1277,7 @@ do
             SetFruitM1Enabled(vatt)
             SaveConfiguration()
         end
-    })
+    }, "FruitM1")
 
     local VoidFruitM1Thread = nil
     local voidVec = Vector3.new(9e30, 9e30, 9e30)
@@ -1219,7 +1303,7 @@ do
     if _G.VoidFruitM1 then
         SetVoidFruitM1Enabled(true)
     end
-    RJR[L("杀戮光环")]:Toggle({
+    CreateToggleWithHotkey(RJR[L("杀戮光环")], {
         Title = L("虚空果实m1"),
         Value = _G.VoidFruitM1,
         Callback = function(vatt)
@@ -1227,7 +1311,7 @@ do
             SetVoidFruitM1Enabled(vatt)
             SaveConfiguration()
         end
-    })
+    }, "VoidFruitM1")
 end
 local function startAutoHakiLoop()
     task.spawn(function()
@@ -1525,31 +1609,31 @@ LocalPlayer.CharacterAdded:Connect(function()
 end)
 
 if _G.AutoFlee then StartAutoFlee() end
-RJR[L("主要功能")]:Toggle({
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("自动武装色"),
     Value = ConfigGet("AutoHaki"),
     Callback = Bind("AutoHaki")
-})
-RJR[L("主要功能")]:Toggle({
+}, "AutoHaki")
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("自动开启见闻色(静默)"),
     Value = ConfigGet("AutoKen"),
     Callback = Bind("AutoKen")
-})
-RJR[L("主要功能")]:Toggle({
+}, "AutoKen")
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("自动 V3"),
     Value = ConfigGet("AutoV3"),
     Callback = Bind("AutoV3")
-})
-RJR[L("主要功能")]:Toggle({
+}, "AutoV3")
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("自动 V4"),
     Value = ConfigGet("AutoV4"),
     Callback = Bind("AutoV4")
-})
-RJR[L("主要功能")]:Toggle({
+}, "AutoV4")
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("自动逃跑/袭击"),
     Value = ConfigGet("AutoFlee"),
     Callback = Bind("AutoFlee", { Start = StartAutoFlee, Stop = StopAutoFlee })
-})
+}, "AutoFlee")
 RJR[L("主要功能")]:Slider({
     Title = L("逃跑血量阈值(%)"),
     Value = {
@@ -1768,11 +1852,13 @@ local function createESP(player)
     if not head then return end
     local team, color = getTeamInfo(player)
     local billboard = Instance.new("BillboardGui")
+    billboard.AutoLocalize = false -- 必须关: 否则每次改文字游戏都会去翻译表里查一遍, 非常卡
     billboard.Adornee = head
     billboard.Size = UDim2.new(0,220,0,150)
     billboard.StudsOffset = Vector3.new(0,3,0)
     billboard.AlwaysOnTop = true
     local text = Instance.new("TextLabel")
+    text.AutoLocalize = false
     text.Size = UDim2.new(1,0,1,0)
     text.BackgroundTransparency = 1
     text.TextScaled = false
@@ -2116,7 +2202,7 @@ RJR[L("主要功能")]:Input({
     end
 })
 
-RJR[L("主要功能")]:Toggle({
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("加速开关"),
     Value = _G.translateAccel,
     Callback = function(state)
@@ -2128,7 +2214,7 @@ RJR[L("主要功能")]:Toggle({
         end
         SaveConfiguration()
     end
-})
+}, "translateAccel")
 
 RJR[L("主要功能")]:Input({
     Title = L("跳跃高度"),
@@ -2146,7 +2232,7 @@ RJR[L("主要功能")]:Input({
     end
 })
 
-RJR[L("主要功能")]:Toggle({
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("高跳开启"),
     Value = _G.jumpEnabled,
     Callback = function(state)
@@ -2171,7 +2257,7 @@ RJR[L("主要功能")]:Toggle({
         end
         SaveConfiguration()
     end
-})
+}, "jumpEnabled")
 local Skyjump = { running = false, last = 0 }
 function Skyjump.Reset(char)
     if not (char and getgc and getupvalues and setupvalue) then return end
@@ -2274,7 +2360,7 @@ LocalPlayer.CharacterAdded:Connect(function()
         Skyjump.StartLoop()
     end
 end)
-RJR[L("主要功能")]:Toggle({
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("无限跳跃"),
     Value = _G.InfiniteJump,
     Callback = function(v)
@@ -2282,7 +2368,7 @@ RJR[L("主要功能")]:Toggle({
         if v then Skyjump.StartLoop() end
         SaveConfiguration()
     end
-})
+}, "InfiniteJump")
 
 local Noclip = {}
 Noclip.conn = nil
@@ -2373,11 +2459,11 @@ function Noclip.Stop()
 end
 end
 if _G.Noclip then Noclip.Start() end
-RJR[L("主要功能")]:Toggle({
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("穿墙"),
     Value = ConfigGet("Noclip"),
     Callback = Bind("Noclip", { Start = Noclip.Start, Stop = Noclip.Stop })
-})
+}, "Noclip")
 
 local BoatNoclip = {}
 BoatNoclip.gen = 0
@@ -2451,11 +2537,11 @@ function BoatNoclip.Stop()
 end
 
 if _G.BoatNoclip then BoatNoclip.Start() end
-RJR[L("主要功能")]:Toggle({
+CreateToggleWithHotkey(RJR[L("主要功能")], {
     Title = L("船穿墙"),
     Value = ConfigGet("BoatNoclip"),
     Callback = Bind("BoatNoclip", { Start = BoatNoclip.Start, Stop = BoatNoclip.Stop })
-})
+}, "BoatNoclip")
 do
     local FLY_MIN_SPEED, FLY_MAX_SPEED = 1, 10000
     local flySpeed = 50
@@ -2883,56 +2969,56 @@ do
         end
     end)
 
-    FlyToggleWidget = RJR[L("主要功能")]:Toggle({
+    FlyToggleWidget = CreateToggleWithHotkey(RJR[L("主要功能")], {
         Title = L("飞行"),
         Icon = "wind",
         Value = ConfigGet("Fly"),
         Callback = Bind("Fly", { Start = FlyShowPanel, Stop = FlyHidePanel })
-    })
+    }, "Fly")
     if _G.Fly then
         FlyShowPanel()
     end
 end
-RJR["ESP"]:Toggle({
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("ESP 开关"),
     Value = ConfigGet("ESPEnabled"),
     Callback = Bind("ESPEnabled", { Start = EnableESP, Stop = DisableESP })
-})
-RJR["ESP"]:Toggle({
+}, "ESPEnabled")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示玩家名字"),
     Value = ConfigGet("ESP_Name"),
     Callback = Bind("ESP_Name")
-})
-RJR["ESP"]:Toggle({
+}, "ESP_Name")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示玩家等级"),
     Value = ConfigGet("ESP_Level"),
     Callback = Bind("ESP_Level")
-})
-RJR["ESP"]:Toggle({
+}, "ESP_Level")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示玩家赏金"),
     Value = ConfigGet("ESP_Bounty"),
     Callback = Bind("ESP_Bounty")
-})
-RJR["ESP"]:Toggle({
+}, "ESP_Bounty")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示恶魔果实"),
     Value = ConfigGet("ESP_Fruit"),
     Callback = Bind("ESP_Fruit")
-})
-RJR["ESP"]:Toggle({
+}, "ESP_Fruit")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示距离"),
     Value = ConfigGet("ESP_Distance"),
     Callback = Bind("ESP_Distance")
-})
-RJR["ESP"]:Toggle({
+}, "ESP_Distance")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示血量"),
     Value = ConfigGet("ESP_HP"),
     Callback = Bind("ESP_HP")
-})
-RJR["ESP"]:Toggle({
+}, "ESP_HP")
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("高亮显示玩家"),
     Value = ConfigGet("ESP_Highlight"),
     Callback = Bind("ESP_Highlight")
-})
+}, "ESP_Highlight")
 local function SaveHexColor(key, color)
     _G[key] = string.format("%02X%02X%02X",
         math.floor(color.R * 255 + 0.5),
@@ -2955,11 +3041,11 @@ RJR["ESP"]:Dropdown(LDropdown({
     Value = NormalizeLayout(ConfigGet("ESP_Layout")),
     Callback = Bind("ESP_Layout")
 }))
-RJR["ESP"]:Toggle({
+CreateToggleWithHotkey(RJR["ESP"], {
     Title = L("显示玩家头像"),
     Value = ConfigGet("ESP_Avatar"),
     Callback = Bind("ESP_Avatar")
-})
+}, "ESP_Avatar")
 RJR["ESP"]:Dropdown(LDropdown({
     Title = L("头像位置"),
     Values = {"左边", "右边"},
@@ -3456,7 +3542,7 @@ RJR[L("杂项")]:Slider({
     end
 })
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("冲刺无冷却"),
     Value = _G.DodgeNoCooldown,
     Callback = function(v)
@@ -3464,9 +3550,9 @@ RJR[L("杂项")]:Toggle({
         if v then DodgeNoCooldown() end
         SaveConfiguration()
     end
-})
+}, "DodgeNoCooldown")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("冲刺距离修改开关"),
     Value = _G.DashLengthEnabled,
     Callback = function(state)
@@ -3474,7 +3560,7 @@ RJR[L("杂项")]:Toggle({
         ManageDashLength()
         SaveConfiguration()
     end
-})
+}, "DashLengthEnabled")
 
 RJR[L("杂项")]:Slider({
     Title = L("冲刺距离"),
@@ -3514,33 +3600,33 @@ RJR[L("杂项")]:Button({
     end
 })
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("移除岩浆 (需重进恢复)"),
     Value = ConfigGet("RemoveLava"),
     Callback = Bind("RemoveLava", { Start = StartRemoveLava, Stop = StopRemoveLava })
-})
+}, "RemoveLava")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("移除雾 (需重进恢复)"),
     Value = ConfigGet("RemoveFog"),
     Callback = Bind("RemoveFog", function(v)
         if v then DoRemoveFog() end
     end)
-})
+}, "RemoveFog")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("水上行走"),
     Value = ConfigGet("WalkOnWater"),
     Callback = Bind("WalkOnWater", { Start = StartWalkOnWater, Stop = StopWalkOnWater })
-})
+}, "WalkOnWater")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("删除水面"),
     Value = ConfigGet("RemoveWater"),
     Callback = Bind("RemoveWater", { Start = StartRemoveWater, Stop = StopRemoveWater })
-})
+}, "RemoveWater")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("解帧数限制 (仅电脑)"),
     Value = false,
     Callback = function(v)
@@ -3548,19 +3634,19 @@ RJR[L("杂项")]:Toggle({
             setfpscap(999)
         end
     end
-})
+}, "UnlockFPS")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = L("左键位移"),
     Value = ConfigGet("ClickJump"),
     Callback = Bind("ClickJump", { Start = StartClickJump, Stop = StopClickJump })
-})
+}, "ClickJump")
 
-RJR[L("杂项")]:Toggle({
+CreateToggleWithHotkey(RJR[L("杂项")], {
     Title = "Bring Mob",
     Value = ConfigGet("BringMobs") or false,
     Callback = Bind("BringMobs", { Start = StartBringMobs, Stop = StopBringMobs })
-})
+}, "BringMobs")
 
 RJR[L("商店")]:Button({
     Title = L("重置数据"),
@@ -4189,7 +4275,10 @@ RJR[L("传送")]:Button({
     end
 })
 
-RJR[L("传送")]:Toggle({
+getgenv().Key = "1"
+getgenv().Key2 = "test"
+getgenv().test = "hello"
+CreateToggleWithHotkey(RJR[L("传送")], {
     Title = L("观战玩家"),
     Value = _G.SpectatePlys,
     Callback = function(value)
@@ -4217,11 +4306,11 @@ RJR[L("传送")]:Toggle({
             end
         end)
     end
-})
+}, "SpectatePlys")
 
 local TeleportPlyConnection
 
-RJR[L("传送")]:Toggle({
+CreateToggleWithHotkey(RJR[L("传送")], {
     Title = L("平滑传送至玩家"),
     Value = _G.TeleportPly,
     Callback = function(value)
@@ -4270,7 +4359,7 @@ RJR[L("传送")]:Toggle({
             WindUI:Notify({ Title = L("传送关闭"), Content = L("已停止传送目标玩家"), Duration = 2 })
         end
     end
-})
+}, "TeleportPly")
 
 local ChaseAPI = { Start = nil, Stop = nil, HotkeyTarget = nil }
 
@@ -4364,7 +4453,7 @@ end
 ChaseAPI.Start = ChaseStart
 ChaseAPI.Stop = ChaseStop
 
-local Lock2Toggle = RJR[L("传送")]:Toggle({
+local Lock2Toggle = CreateToggleWithHotkey(RJR[L("传送")], {
     Title = L("锁人2"),
     Value = _G.Lock2,
     Callback = function(value)
@@ -4384,9 +4473,9 @@ local Lock2Toggle = RJR[L("传送")]:Toggle({
         end
         SaveConfiguration()
     end
-})
+}, "Lock2")
 
-local NearestToggle = RJR[L("传送")]:Toggle({
+local NearestToggle = CreateToggleWithHotkey(RJR[L("传送")], {
     Title = L("传送至最近玩家"),
     Value = _G.TweenNearest,
     Callback = function(value)
@@ -4401,7 +4490,7 @@ local NearestToggle = RJR[L("传送")]:Toggle({
         end
         SaveConfiguration()
     end
-})
+}, "TweenNearest")
 
 pcall(function()
     if Lock2Toggle.Unlock then Lock2Toggle:Unlock() end
@@ -4703,6 +4792,72 @@ local function FindTarget()
 end
 GetClosestTargetToMouse = FindTarget
 
+-- 自瞄预判: 用最近 0.2 秒的真实位移算速度 (飞行/传送脚本的玩家 AssemblyLinearVelocity 常为 0, 不可靠)
+local PREDICT_WINDOW = 0.2        -- 采样时长 (秒)
+local PREDICT_BASE = 0.1          -- 固定提前 (秒)
+local PREDICT_PROJECTILE = 800    -- 估计的技能飞行速度 (格/秒)
+local PREDICT_MAX_TIME = 0.6      -- 最多提前多少秒
+local PREDICT_MAX_LEAD = 150      -- 最多提前多少格
+local PREDICT_JUMP = 60           -- 一帧移动超过这么多格视为瞬移, 重新采样
+local predictRoot, predictSamples = nil, {}
+local aimPos, aimPosTarget = nil, nil
+
+local function GetPredictedPosition(target)
+    local pos = target.Position
+    local root = target.Parent and target.Parent:FindFirstChild("HumanoidRootPart") or target
+    local now, rootPos = os.clock(), root.Position
+    local count = #predictSamples
+    if root ~= predictRoot or (count > 0 and (rootPos - predictSamples[count].p).Magnitude > PREDICT_JUMP) then
+        predictRoot = root
+        table.clear(predictSamples)
+    end
+    predictSamples[#predictSamples + 1] = { t = now, p = rootPos }
+    while #predictSamples > 2 and now - predictSamples[1].t > PREDICT_WINDOW do
+        table.remove(predictSamples, 1)
+    end
+    local first = predictSamples[1]
+    local dt = now - first.t
+    if dt < 0.05 then return pos end
+    local velocity = (rootPos - first.p) / dt
+    local speed = velocity.Magnitude
+    if speed < 1 then return pos end
+
+    local myChar = LocalPlayer.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local dist = myRoot and (pos - myRoot.Position).Magnitude or 0
+    local lead = math.min(PREDICT_BASE + LocalPlayer:GetNetworkPing() + dist / PREDICT_PROJECTILE, PREDICT_MAX_TIME)
+    return pos + velocity * math.min(lead, PREDICT_MAX_LEAD / speed)
+end
+
+-- 只有技能用预判: 记住最后按的是技能键还是 M1/R (按住技能键时点 M1 仍算技能)
+local SKILL_KEYS = {
+    [Enum.KeyCode.Z] = true, [Enum.KeyCode.X] = true, [Enum.KeyCode.C] = true,
+    [Enum.KeyCode.V] = true, [Enum.KeyCode.F] = true,
+}
+local lastAction, heldSkills = nil, {}
+UIS.InputBegan:Connect(function(input)
+    if UIS:GetFocusedTextBox() then return end
+    if SKILL_KEYS[input.KeyCode] then
+        heldSkills[input.KeyCode] = true
+        lastAction = "skill"
+    elseif (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.R)
+        and next(heldSkills) == nil then
+        lastAction = "m1r"
+    end
+end)
+UIS.InputEnded:Connect(function(input)
+    heldSkills[input.KeyCode] = nil
+end)
+UIS.WindowFocusReleased:Connect(function()
+    table.clear(heldSkills)
+end)
+
+-- 没开预判, 目标刚切换, 或正在用 M1/R 时, 用目标的实时位置
+local function GetAimPosition(target)
+    if lastAction ~= "m1r" and aimPos and aimPosTarget == target then return aimPos end
+    return target.Position
+end
+
 local MouseModuleInstance = ReplicatedStorage:FindFirstChild("Mouse")
 local MouseModule = nil
 if MouseModuleInstance then
@@ -4717,7 +4872,7 @@ if MouseModule and typeof(MouseModule) == "table" then
         rawset(MouseModule, "Hit", nil); rawset(MouseModule, "Target", nil)
         mmt.__index = function(self, key)
             if key == "Hit" then
-                if skillAimOn and currentSilentAimTarget and IsCurrentSkillEnabled() then return CFrame.new(currentSilentAimTarget.Position) end
+                if skillAimOn and currentSilentAimTarget and IsCurrentSkillEnabled() then return CFrame.new(GetAimPosition(currentSilentAimTarget)) end
                 return realStore.Hit
             elseif key == "Target" then
                 if skillAimOn and currentSilentAimTarget and IsCurrentSkillEnabled() then return currentSilentAimTarget end
@@ -4745,11 +4900,11 @@ pcall(function()
             return oldIndex(self, key)
         end
         if key == "Hit" then
-            return CFrame.new(target.Position)
+            return CFrame.new(lastAction == "skill" and GetAimPosition(target) or target.Position)
         elseif key == "Target" then
             return target
         elseif key == "UnitRay" or key == "Origin" or key == "Direction" then
-            local tp = target.Position
+            local tp = lastAction == "skill" and GetAimPosition(target) or target.Position
             local cp = Camera.CFrame.Position
             if key == "Origin" then return cp end
             local dir = (tp - cp).Unit
@@ -4761,12 +4916,12 @@ pcall(function()
 end)
 
 -- 屏幕外目标: 红线指向屏幕边缘对应方向
-local function GetLineEnd(part, origin)
-    local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+local function GetLineEnd(worldPos)
+    local pos, onScreen = Camera:WorldToViewportPoint(worldPos)
     if onScreen then
         return Vector2.new(pos.X, pos.Y)
     end
-    local rel = Camera.CFrame:PointToObjectSpace(part.Position)
+    local rel = Camera.CFrame:PointToObjectSpace(worldPos)
     local dir = Vector2.new(rel.X, -rel.Y)
     if dir.Magnitude < 1e-3 then dir = Vector2.new(0, 1) end
     dir = dir.Unit
@@ -4784,6 +4939,7 @@ RunService.RenderStepped:Connect(function()
     local wantAim = _G.SilentAimM1R or _G.SilentAimSkill
     if not wantAim and not _G.SilentAimShowLine then
         currentSilentAimTarget = nil
+        aimPos, aimPosTarget, predictRoot = nil, nil, nil
         m1AimOn, skillAimOn = false, false
         SkillAimHookActive = false
         if Line.Visible then Line.Visible = false end
@@ -4805,10 +4961,16 @@ RunService.RenderStepped:Connect(function()
     SkillAimHookActive = skillAimOn and _G.SilentAimTargetPos ~= nil
 
     local target = currentSilentAimTarget
+    if target and target.Parent and _G.SilentAimPredict then
+        aimPos, aimPosTarget = GetPredictedPosition(target), target
+    else
+        aimPos, aimPosTarget = nil, nil
+        predictRoot = nil
+    end
     if _G.SilentAimShowLine and target and target.Parent then
         local origin = GetAimOrigin()
         Line.From = origin
-        Line.To = GetLineEnd(target, origin)
+        Line.To = GetLineEnd(GetAimPosition(target))
         Line.Visible = true
     elseif Line.Visible then
         Line.Visible = false
@@ -4968,6 +5130,10 @@ local function CreateLockHotkeyGui()
     sgui.IgnoreGuiInset = true
     sgui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     sgui.DisplayOrder = 999
+    sgui.DescendantAdded:Connect(function(d)
+        if d:IsA("GuiBase2d") then d.AutoLocalize = false end
+    end)
+    sgui.AutoLocalize = false
     sgui.Parent = parentGui
     pcall(function()
         if syn and syn.protect_gui then
@@ -5154,12 +5320,9 @@ end
 
 RJR[L("绘制")]:Divider()
 do
-local FOVSection = RJR[L("绘制")]:Section({
-    Title = L("自瞄范围设置"),
-    Icon = "scan",
-})
+local FOVSection = RJR[L("绘制")]:Section({ Title = L("自瞄范围设置") })
 
-FOVSection:Toggle({
+CreateToggleWithHotkey(FOVSection, {
     Title = L("显示 FOV 范围"),
     Value = _G.SilentAimShowFOV,
     Callback = function(v)
@@ -5167,7 +5330,7 @@ FOVSection:Toggle({
         _G.SilentAimShowFOV = v
         SaveConfiguration()
     end
-})
+}, "SilentAimShowFOV")
 
 FOVSection:Dropdown(LDropdown({
     Title = L("FOV 位置"),
@@ -5204,22 +5367,19 @@ FOVSection:Colorpicker({
 
 RJR[L("绘制")]:Divider()
 
-local AimSection = RJR[L("绘制")]:Section({
-    Title = L("自瞄设置"),
-    Icon = "target",
-})
+local AimSection = RJR[L("绘制")]:Section({ Title = L("自瞄设置") })
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("M1 R 自瞄"),
     Value = ConfigGet("SilentAimM1R"),
     Callback = Bind("SilentAimM1R")
-})
+}, "SilentAimM1R")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("技能自瞄"),
     Value = ConfigGet("SilentAimSkill"),
     Callback = Bind("SilentAimSkill")
-})
+}, "SilentAimSkill")
 
 AimSection:Dropdown({
     Title = L("指定技能自瞄"),
@@ -5236,48 +5396,55 @@ AimSection:Dropdown(LDropdown({
     Callback = Bind("SilentAimMethod")
 }))
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("360°瞄准"),
     Desc = L("开启后「最近的玩家/选择玩家」可锁屏幕外目标, 关闭只锁视野内"),
     Value = ConfigGet("SilentAim360"),
     Callback = Bind("SilentAim360")
-})
+}, "SilentAim360")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
+    Title = L("自瞄预判"),
+    Desc = L("根据目标移动速度、距离和延迟, 自动瞄准目标前方 (只对技能生效)"),
+    Value = ConfigGet("SilentAimPredict"),
+    Callback = Bind("SilentAimPredict")
+}, "SilentAimPredict")
+
+CreateToggleWithHotkey(AimSection, {
     Title = L("瞄准玩家"),
     Value = ConfigGet("SilentAimTargetPlayers"),
     Callback = Bind("SilentAimTargetPlayers")
-})
+}, "SilentAimTargetPlayers")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("瞄准 NPC"),
     Value = ConfigGet("SilentAimTargetMobs"),
     Callback = Bind("SilentAimTargetMobs")
-})
+}, "SilentAimTargetMobs")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("团队检测"),
     Value = ConfigGet("SilentAimTeamCheck"),
     Callback = Bind("SilentAimTeamCheck")
-})
+}, "SilentAimTeamCheck")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("排除未开启pvp"),
     Value = ConfigGet("SilentAimExcludePVP"),
     Callback = Bind("SilentAimExcludePVP")
-})
+}, "SilentAimExcludePVP")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("排除安全区"),
     Value = ConfigGet("SilentAimExcludeSafeZone"),
     Callback = Bind("SilentAimExcludeSafeZone")
-})
+}, "SilentAimExcludeSafeZone")
 
-AimSection:Toggle({
+CreateToggleWithHotkey(AimSection, {
     Title = L("显示锁定红线"),
     Value = ConfigGet("SilentAimShowLine"),
     Callback = Bind("SilentAimShowLine")
-})
+}, "SilentAimShowLine")
 
 AimSection:Dropdown({
     Title = L("瞄准部位"),
@@ -5317,7 +5484,7 @@ RJR[L("绘制")]:Button({
 })
 end
 
-RJR[L("绘制")]:Toggle({
+CreateToggleWithHotkey(RJR[L("绘制")], {
     Title = L("快捷键锁人"),
     Value = _G.LockHotkey,
     Callback = function(v)
@@ -5329,7 +5496,7 @@ RJR[L("绘制")]:Toggle({
         end
         SaveConfiguration()
     end
-})
+}, "LockHotkey")
 
 RJR[L("绘制")]:Keybind({
     Title = L("锁人快捷键"),
@@ -5413,7 +5580,7 @@ do
         autoSoruConn = nil
     end
 
-    RJR[L("绘制")]:Toggle({
+    CreateToggleWithHotkey(RJR[L("绘制")], {
         Title = L("自动瞬步"),
         Desc = "",
         Value = _G.AutoSoru,
@@ -5426,7 +5593,7 @@ do
             end
             SaveConfiguration()
         end
-    })
+    }, "AutoSoru")
 
     if _G.AutoSoru then startAutoSoru() end
 end
